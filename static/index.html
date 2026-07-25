@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI驱动个人造价数据库</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="gif-wallpaper" aria-hidden="true"></div>
+    <aside class="sidebar">
+      <div class="brand">
+        <strong>个人造价数据库</strong>
+        <span>本地离线优先</span>
+      </div>
+      <button class="nav active" data-view="search">AI 搜索</button>
+      <button class="nav" data-view="imported">已导入清单</button>
+      <button class="nav" data-view="average">清单平均价</button>
+      <button class="nav" data-view="import">导入 Excel</button>
+      <button class="nav" data-view="projects">项目库</button>
+      <button class="nav" data-view="listLibrary">清单价格库</button>
+      <button class="nav" data-view="materialLibrary">材料价格库</button>
+      <button class="nav" data-view="laborLibrary">清单人工费样本</button>
+      <button class="nav" data-view="indicatorLibrary">指标库</button>
+      <button class="nav" data-view="standardLibrary">标准名称库</button>
+      <button class="nav" data-view="analysisRecords">分析记录</button>
+      <button class="nav" data-view="settings">设置</button>
+      <div class="sidebar-footer">
+        <strong>by黄大鱼</strong>
+        <span id="beijingTime">北京时间 --:--:--</span>
+      </div>
+    </aside>
+
+    <main>
+      <section id="search" class="view active">
+        <header class="page-head">
+          <div>
+            <h1>历史价格查询</h1>
+            <p>按清单名称、规格、标准名称检索，默认只统计当前版本数据。</p>
+          </div>
+        </header>
+
+        <div class="query-row">
+          <input id="searchText" placeholder="例如：JDG配管 综合单价" />
+          <select id="stageFilter"><option value="">全部阶段</option></select>
+          <select id="disciplineFilter"><option value="">全部专业</option></select>
+          <input id="yearFilter" placeholder="价格年份" />
+          <button id="searchBtn">查询</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat"><span>样本数</span><strong id="statSamples">0</strong></div>
+          <div class="stat"><span>项目数</span><strong id="statProjects">0</strong></div>
+          <div class="stat"><span>加权均价</span><strong id="statWeighted">-</strong></div>
+          <div class="stat"><span>最低 / 最高</span><strong id="statRange">-</strong></div>
+        </div>
+
+        <section class="panel">
+          <div class="panel-title">
+            <h2>查询结果</h2>
+            <button id="copyTableBtn">复制表格</button>
+          </div>
+          <div class="table-wrap">
+            <table id="resultTable">
+              <thead>
+                <tr>
+                  <th>清单名称</th>
+                  <th>单位</th>
+                  <th>工程量</th>
+                  <th>人工费</th>
+                  <th>主材费</th>
+                  <th>辅材费</th>
+                  <th>机械费</th>
+                  <th>综合单价</th>
+                  <th>项目</th>
+                  <th>阶段</th>
+                  <th>专业</th>
+                  <th>年份</th>
+                  <th>来源</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="imported" class="view">
+        <header class="page-head">
+          <div>
+            <h1>已导入清单</h1>
+            <p>按专业分类查看已经入库的清单数据，方便核对项目内容。</p>
+          </div>
+        </header>
+
+        <div class="query-row imported-filters">
+          <select id="importedProject"><option value="">全部项目</option></select>
+          <select id="importedStage"><option value="">全部阶段</option></select>
+          <select id="importedDiscipline"><option value="">全部专业</option></select>
+          <button id="loadImportedBtn">刷新</button>
+        </div>
+
+        <section class="panel">
+          <div class="panel-title">
+            <h2>专业分类</h2>
+            <span id="importedMeta">0 条</span>
+          </div>
+          <div id="importedGroups" class="discipline-groups"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <h2>导入批次管理</h2>
+            <button id="deleteImportsBtn">批量删除</button>
+          </div>
+          <div class="table-wrap compact-table">
+            <table id="sourceFileTable">
+              <thead>
+                <tr>
+                  <th><input id="selectAllImports" type="checkbox" /></th>
+                  <th>导入时间</th>
+                  <th>项目</th>
+                  <th>阶段</th>
+                  <th>专业</th>
+                  <th>文件名</th>
+                  <th>清单条数</th>
+                  <th>合价合计</th>
+                  <th>提供人</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="average" class="view">
+        <header class="page-head">
+          <div>
+            <h1>清单平均价</h1>
+            <p>按专业、简要清单名称和单位分组，统计工程量加权平均价。</p>
+          </div>
+        </header>
+
+        <div class="query-row imported-filters">
+          <select id="averageProject"><option value="">全部项目</option></select>
+          <select id="averageStage"><option value="">全部阶段</option></select>
+          <select id="averageDiscipline"><option value="">全部专业</option></select>
+          <button id="loadAverageBtn">刷新</button>
+        </div>
+
+        <section class="panel">
+          <div class="panel-title">
+            <h2>各专业清单加权平均价</h2>
+            <span id="weightedMeta">0 组</span>
+          </div>
+          <div class="table-wrap">
+            <table id="weightedTable">
+              <thead>
+                <tr>
+                  <th>专业</th>
+                  <th>简要清单名称</th>
+                  <th>单位</th>
+                  <th>样本数</th>
+                  <th>项目数</th>
+                  <th>工程量合计</th>
+                  <th>加权平均价</th>
+                  <th>最低价</th>
+                  <th>最高价</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="import" class="view">
+        <header class="page-head">
+          <div>
+            <h1>导入 Excel</h1>
+            <p>先预览识别结果，再确认入库；原文件会复制到本地档案目录。</p>
+          </div>
+        </header>
+
+        <section class="panel form-grid">
+          <label>项目<select id="importProject"></select></label>
+          <label>Excel 文件
+            <input id="filePicker" type="file" accept=".xlsx,.xlsm,.xls" />
+          </label>
+          <label>Excel 文件路径<input id="filePath" placeholder="也可以手动粘贴完整路径" /></label>
+          <label>表格类型<select id="tableType">
+            <option>单位工程报价表</option>
+            <option>专业分包报价</option>
+            <option>劳务报价</option>
+            <option>材料询价表</option>
+            <option>人工表</option>
+            <option>港式 BOQ</option>
+          </select></label>
+          <label>阶段<select id="importStage"></select></label>
+          <label>专业<select id="importDiscipline"></select></label>
+          <label>价格年份<input id="priceYear" placeholder="2026" /></label>
+          <label>含税状态<select id="taxStatus">
+            <option>未注明</option>
+            <option>含税</option>
+            <option>不含税</option>
+          </select></label>
+          <label>文件提供人<input id="provider" placeholder="例如：张大伟" /></label>
+          <div class="form-actions">
+            <button id="previewBtn">生成预览</button>
+            <button id="importBtn" disabled>确认导入</button>
+          </div>
+          <div class="import-status" id="importStatus">请选择文件后生成预览</div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <h2>导入预览</h2>
+            <span id="previewMeta">尚未预览</span>
+          </div>
+          <div class="table-wrap">
+            <table id="previewTable">
+              <thead>
+                <tr>
+                  <th>行号</th><th>分部</th><th>清单名称</th><th>单位</th><th>工程量</th><th>人工费</th><th>主材费</th><th>辅材费</th><th>机械费</th><th>综合单价</th><th>费用组成合计</th><th>合价</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="projects" class="view">
+        <header class="page-head">
+          <div>
+            <h1>项目库</h1>
+            <p>项目标签用于后续筛选、对比和统计。</p>
+          </div>
+        </header>
+        <section class="panel form-grid">
+          <label>项目名称<input id="projectName" /></label>
+          <label>地区<input id="projectRegion" placeholder="上海" /></label>
+          <label>项目类型<select id="projectType"></select></label>
+          <label>总建筑面积<input id="totalArea" placeholder="m²" /></label>
+          <label>项目总造价<input id="totalCost" placeholder="可后续补充" /></label>
+          <label>标签<input id="projectTags" placeholder="电气,住宅,一期" /></label>
+          <div class="form-actions"><button id="createProjectBtn">新建项目</button></div>
+        </section>
+        <section class="panel">
+          <div class="panel-title"><h2>已有项目</h2><span id="projectCount">0 个项目</span></div>
+          <div id="projectList" class="project-list"></div>
+        </section>
+      </section>
+
+      <section id="listLibrary" class="view">
+        <header class="page-head">
+          <div>
+            <h1>清单价格库</h1>
+            <p>跨项目查看和比较清单综合单价、费用组成、项目对比和趋势。</p>
+          </div>
+        </header>
+        <section class="panel library-tabs">
+          <button class="tab active">明细</button>
+          <button class="tab">按标准名称汇总</button>
+          <button class="tab">按项目对比</button>
+          <button class="tab">趋势分析</button>
+        </section>
+        <section class="panel">
+          <div class="panel-title"><h2>清单价格明细</h2><span>默认使用当前版本数据</span></div>
+          <div class="table-wrap">
+            <table id="listLibraryTable">
+              <thead>
+                <tr><th>清单名称</th><th>单位</th><th>工程量</th><th>人工费</th><th>主材费</th><th>辅材费</th><th>机械费</th><th>综合单价</th><th>合价</th><th>项目</th><th>阶段</th><th>专业</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="materialLibrary" class="view">
+        <header class="page-head">
+          <div>
+            <h1>材料价格库</h1>
+            <p>按材料、规格、品牌、时间、税运口径比较报价。</p>
+          </div>
+        </header>
+        <section class="panel">
+          <div class="panel-title"><h2>材料报价统计</h2><span id="materialStats">0 条</span></div>
+          <div class="table-wrap">
+            <table id="materialTable">
+              <thead><tr><th>名称</th><th>规格</th><th>品牌</th><th>单位</th><th>单价</th><th>合价</th><th>项目</th><th>阶段</th><th>专业</th><th>年份</th><th>供应商/提供人</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="laborLibrary" class="view">
+        <header class="page-head">
+          <div>
+            <h1>清单人工费样本</h1>
+            <p>从清单价格库派生，比较清单项中的人工费单价和人工费占比。</p>
+          </div>
+        </header>
+        <section class="panel">
+          <div class="panel-title"><h2>人工费样本</h2><span id="laborStats">0 条</span></div>
+          <div class="table-wrap">
+            <table id="laborTable">
+              <thead><tr><th>清单名称</th><th>单位</th><th>工程量</th><th>人工费单价</th><th>人工费合价</th><th>综合单价</th><th>人工费占比</th><th>项目</th><th>地区</th><th>阶段</th><th>专业</th><th>年份</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="indicatorLibrary" class="view">
+        <header class="page-head">
+          <div>
+            <h1>指标库</h1>
+            <p>查看单方造价、专业/分部指标和费用占比。</p>
+          </div>
+        </header>
+        <section class="panel">
+          <div class="panel-title"><h2>项目单方造价</h2><span id="indicatorStats">按总建筑面积计算</span></div>
+          <div class="table-wrap compact-table">
+            <table id="projectIndicatorTable">
+              <thead><tr><th>项目</th><th>总建筑面积</th><th>人工录入总造价</th><th>导入合价核对值</th><th>单方造价</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-title"><h2>专业/分部指标</h2><span>占比按当前筛选导入合价计算</span></div>
+          <div class="table-wrap">
+            <table id="disciplineIndicatorTable">
+              <thead><tr><th>项目</th><th>专业</th><th>分部</th><th>合价</th><th>单方造价</th><th>占比</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="standardLibrary" class="view">
+        <header class="page-head">
+          <div>
+            <h1>标准名称库</h1>
+            <p>管理标准名称、同义词、属性、待确认归类和规则冲突。</p>
+          </div>
+        </header>
+        <section class="panel library-tabs">
+          <button class="tab active">标准名称</button>
+          <button class="tab">待确认归类</button>
+          <button class="tab">规则</button>
+          <button class="tab">冲突</button>
+        </section>
+        <section class="panel form-grid">
+          <label>原始关键词<input id="rulePattern" placeholder="例如：JDG钢管" /></label>
+          <label>标准名称<input id="ruleStandardName" placeholder="例如：JDG配管" /></label>
+          <label>适用范围<select id="ruleScope"><option>全局</option><option>当前项目</option><option>单条</option></select></label>
+          <div class="form-actions"><button id="saveRuleBtn">保存并应用规则</button></div>
+        </section>
+        <section class="panel">
+          <div class="panel-title"><h2>待确认归类</h2><span id="pendingStandardMeta">0 组</span></div>
+          <div class="table-wrap compact-table">
+            <table id="pendingStandardTable">
+              <thead><tr><th>原始名称</th><th>检索名称</th><th>专业</th><th>单位</th><th>样本数</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-title"><h2>已确认规则</h2><span id="ruleMeta">0 条</span></div>
+          <div class="table-wrap compact-table">
+            <table id="ruleTable">
+              <thead><tr><th>原始关键词</th><th>标准名称</th><th>范围</th><th>创建时间</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="analysisRecords" class="view">
+        <header class="page-head">
+          <div>
+            <h1>分析记录</h1>
+            <p>保存历史价格对比、估算依据、投标报价分析和 AI 总结版本。</p>
+          </div>
+        </header>
+        <section class="panel form-grid">
+          <label>分析主题<input id="analysisTitle" placeholder="例如：JDG配管历史价格说明" /></label>
+          <label>说明文本<input id="analysisText" placeholder="可粘贴或编辑分析说明" /></label>
+          <div class="form-actions"><button id="saveAnalysisBtn">保存分析记录</button></div>
+        </section>
+        <section class="panel">
+          <div class="panel-title"><h2>历史版本</h2><span id="analysisMeta">0 条</span></div>
+          <div id="analysisList" class="analysis-list"></div>
+        </section>
+      </section>
+
+      <section id="settings" class="view">
+        <header class="page-head">
+          <div>
+            <h1>设置</h1>
+            <p>AI 接口、备份、自动锁定和恢复密钥将在后续迭代接入。</p>
+          </div>
+        </header>
+        <section class="panel settings-list">
+          <div class="settings-form">
+            <label>DeepSeek API Key
+              <input id="deepseekKey" type="password" placeholder="sk-..." />
+            </label>
+            <label>AI 归类
+              <select id="aiEnabled">
+                <option value="0">暂不启用</option>
+                <option value="1">启用</option>
+              </select>
+            </label>
+            <label>每日新名称上限
+              <input id="dailyNameLimit" value="1000" />
+            </label>
+            <label>每日分析说明上限
+              <input id="dailyAnalysisLimit" value="50" />
+            </label>
+            <div class="form-actions"><button id="saveSettingsBtn">保存设置</button></div>
+            <span id="keyStatus">尚未保存 API Key</span>
+          </div>
+          <div><strong>AI 服务</strong><span>DeepSeek，本地填写 API Key；价格明细不发送给 AI。</span></div>
+          <div><strong>离线能力</strong><span>项目库、导入、筛选、精确搜索和统计可离线使用。</span></div>
+          <div><strong>备份策略</strong><span>默认每日一次，导入后立即备份，保留最近 30 份。</span></div>
+          <div><strong>自动锁定</strong><span>无操作 30 分钟自动锁定。</span></div>
+        </section>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
